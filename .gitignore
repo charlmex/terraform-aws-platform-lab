@@ -1,0 +1,15 @@
+# Terraform working files
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+
+# Lock files are not committed in this lab: see chapters/01-first-state-file/README.md
+.terraform.lock.hcl
+
+# Files the reader copies into place during chapter 04
+chapters/04-state-like-a-team/backend.tf
+chapters/04-state-like-a-team/moved.tf
+chapters/04-state-like-a-team/import.tf
+chapters/04-state-like-a-team/tenants.tf

@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+  TERRAFORM_VERSION: "1.17.3"
+  KIND_VERSION: "v0.33.0"
+
+jobs:
+  static:
+    name: fmt, validate, tflint, module tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.66.0
+      - run: tflint --init
+      - run: make lint
+      - run: make test
+
+  tutorial:
+    name: run Part 1 on kind
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.66.0
+      - name: Install kind
+        # Download outside the repo: a file called "kind" in the workspace
+        # would sit next to the chapters.
+        run: |
+          curl -sSLo /tmp/kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          sudo install /tmp/kind /usr/local/bin/kind
+      - name: Chapter 00 (tool check)
+        run: ./scripts/run-chapter.sh chapters/00-setup
+      - name: Chapter 01
+        run: ./scripts/run-chapter.sh chapters/01-first-state-file
+      - name: Chapter 02
+        run: ./scripts/run-chapter.sh chapters/02-codify-your-platform
+      - name: Chapter 03
+        run: ./scripts/run-chapter.sh chapters/03-modules-and-tests
+      - name: Chapter 04
+        run: ./scripts/run-chapter.sh chapters/04-state-like-a-team
+      - name: Chapter 05
+        run: ./scripts/run-chapter.sh chapters/05-healthcare-workload
+      - name: Debug on failure
+        if: failure()
+        run: |
+          export KUBECONFIG=~/.kube/tf-lab-config
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -50 || true
+          kubectl -n clinical logs deploy/hapi-fhir --tail=100 || true
+      - name: Clean up
+        if: always()
+        run: make down || true
