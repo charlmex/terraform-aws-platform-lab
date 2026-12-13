@@ -85,7 +85,11 @@ resource "kubernetes_deployment_v1" "hapi" {
             limits   = { cpu = "2", memory = "2Gi" }
           }
 
+          # Repeat run_as_non_root here. The provider sends false for any
+          # boolean you leave out of a container security_context, and the
+          # container's false overrides the pod's true.
           security_context {
+            run_as_non_root            = true
             allow_privilege_escalation = false
             capabilities {
               drop = ["ALL"]

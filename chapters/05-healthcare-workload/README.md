@@ -27,6 +27,7 @@ PHI is protected health information. Labelling namespaces that hold it costs not
 
 - The image is pinned in `variables.tf`. With `latest`, two applies of the same code can run different software, and the plan wouldn't show it.
 - The security contexts are exactly what the `restricted` level requires: non-root user, `RuntimeDefault` seccomp, no privilege escalation, all capabilities dropped. Remove any one of them and the pod is refused.
+- `run_as_non_root = true` appears twice, on the pod and on the container. That isn't a mistake. The kubernetes provider sends `false` for any boolean you leave out of a container `security_context` block, and the container's value overrides the pod's. Without the second line, the ReplicaSet can't create a pod, and `terraform apply` sits at `Still creating...` until it times out. When a Deployment won't roll out, `kubectl -n clinical get events` shows the reason. This lab's CI hit exactly this bug while the chapter was being written.
 - The database is H2 in memory, so every restart loses the data. That's acceptable for a lab and unacceptable anywhere else. Chapter 11 replaces it with Postgres on RDS.
 - The readiness probe calls `/fhir/metadata`, the FHIR capability statement. It allows up to five minutes, because HAPI takes a while to start.
 
