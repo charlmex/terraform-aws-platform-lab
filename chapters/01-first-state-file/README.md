@@ -50,10 +50,11 @@ Terraform shows the same plan again and waits for you to type `yes`. It takes ab
 
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
+kubectl wait --for=condition=Ready nodes --all --timeout=180s
 kubectl get nodes
 ```
 
-You should see one control-plane node and one worker, both `Ready`.
+You should see one control-plane node and one worker, both `Ready`. `wait_for_ready = true` makes Terraform wait for the control plane only, so the worker can need a few more seconds.
 
 ## 5. The state file
 
@@ -114,6 +115,7 @@ That's the whole point of infrastructure as code: rebuilding is one command, so 
 
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
+kubectl wait --for=condition=Ready nodes --all --timeout=180s
 test "$(kubectl get nodes --no-headers | grep -c ' Ready')" -eq 2
 terraform plan -detailed-exitcode
 ```
