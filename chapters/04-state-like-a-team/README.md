@@ -68,22 +68,33 @@ No changes: Terraform reads the state from Postgres.
 
 ## 4. Locking
 
-Every command that can write state first takes a lock. The pg backend uses a Postgres advisory lock. Hold one with `terraform console` (which locks while it's open) and try to plan at the same time:
+Every command that can write state takes a lock first, and holds it until it finishes. The pg backend uses a Postgres advisory lock. An `apply` waiting at its "Enter a value" prompt still holds the lock, which makes it easy to see.
+
+Use two terminals. In the first, start an apply that replaces the LimitRange (a harmless change) and **leave it at the prompt**:
+
+<!-- ci: skip -->
+```bash
+terraform apply -replace='module.research.kubernetes_limit_range_v1.this'
+```
+
+The one-terminal version does the same in the background and answers the prompt with nothing after 20 seconds, which cancels it:
 
 ```bash
-sleep 20 | terraform console > /dev/null &
-sleep 5
+sleep 20 | terraform apply -replace='module.research.kubernetes_limit_range_v1.this' > /dev/null 2>&1 &
+sleep 8
 ```
+
+In the second terminal (or the same one), try to plan while that apply waits:
 
 <!-- ci: expect-fail -->
 ```bash
 terraform plan -lock-timeout=3s
 ```
 
-`Error acquiring the state lock`, with the lock's ID, who holds it, and since when. In a team this is what stops two pipelines from applying at the same time.
+`Error acquiring the state lock`, with the lock's ID, who holds it, and since when. In a team this is what stops two pipelines from applying at the same time. Answer `no` in the first terminal, or wait for the background job to give up:
 
 ```bash
-wait
+wait || true
 ```
 
 If a run crashes and leaves a lock behind, `terraform force-unlock <ID>` removes it. Only use it when you're sure the other run is dead.

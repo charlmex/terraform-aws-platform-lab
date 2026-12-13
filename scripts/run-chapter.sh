@@ -22,7 +22,14 @@ cat > "$script" <<'PRELUDE'
 set -euo pipefail
 terraform() {
   case "$1" in
-    apply|destroy) command terraform "$@" -auto-approve -input=false ;;
+    apply|destroy)
+      # A block that pipes into apply (chapter 04's lock demo) answers the
+      # prompt itself, so leave the prompt in place for it.
+      if [[ -p /dev/stdin ]]; then
+        TF_INPUT=1 command terraform "$@"
+      else
+        command terraform "$@" -auto-approve -input=false
+      fi ;;
     init)
       if [[ " $* " == *" -migrate-state "* ]]; then
         command terraform "$@" -force-copy -input=false
@@ -73,4 +80,4 @@ print("\n".join(out))
 PY
 
 cd "$chapter_dir"
-bash "$script"
+bash "$script" < /dev/null

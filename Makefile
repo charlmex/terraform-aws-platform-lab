@@ -29,6 +29,7 @@ tutorial:
 	@for c in $(CHAPTERS); do ./scripts/run-chapter.sh chapters/$$c || exit 1; done
 
 down:
+	-terraform -chdir=chapters/05-healthcare-workload init -input=false >/dev/null
 	-terraform -chdir=chapters/05-healthcare-workload destroy -auto-approve
 	-terraform -chdir=chapters/01-first-state-file destroy -auto-approve
 	-docker rm -f tf-state-pg
