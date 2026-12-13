@@ -8,14 +8,18 @@ This chapter fixes that with a **remote backend** and **state locking**, then co
 
 The backend here is PostgreSQL in a container, because it's free and has locking built in. In chapter 09 you'll do the same with S3, which is what most AWS teams use. The concepts are identical.
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
-cd chapters/04-state-like-a-team
+cd "$(git rev-parse --show-toplevel)/chapters/04-state-like-a-team"
 ```
 
 ## 1. Start with local state
 
 `research.tf` creates one tenant with the module from chapter 03:
+
+**Run:**
 
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
@@ -25,6 +29,8 @@ ls terraform.tfstate
 ```
 
 ## 2. Start a state database
+
+**Run:**
 
 ```bash
 docker run -d --name tf-state-pg \
@@ -37,6 +43,8 @@ until docker exec tf-state-pg pg_isready -U terraform -d tfstate; do sleep 1; do
 
 Copy the backend configuration into place and read it (`steps/backend.tf`):
 
+**Run:**
+
 ```bash
 cp steps/backend.tf .
 cat backend.tf
@@ -46,11 +54,15 @@ A `backend` block can't use variables, because Terraform needs the backend befor
 
 Changing the backend needs a new `init`. `-migrate-state` copies your existing state into the new backend. Terraform asks for confirmation:
 
+**Run:**
+
 ```bash
 terraform init -migrate-state
 ```
 
 Now the state is in Postgres:
+
+**Run:**
 
 ```bash
 docker exec tf-state-pg psql -U terraform -d tfstate -c 'select name from lab_ch04.states;'
@@ -58,6 +70,8 @@ terraform state list
 ```
 
 The local `terraform.tfstate` is stale now. Delete it so nobody uses it by mistake:
+
+**Run:**
 
 ```bash
 rm -f terraform.tfstate terraform.tfstate.backup
@@ -72,12 +86,16 @@ Every command that can write state takes a lock first, and holds it until it fin
 
 Use two terminals. In the first, start an apply that replaces the LimitRange (a harmless change) and **leave it at the prompt**:
 
+**Run in terminal 1:**
+
 <!-- ci: skip -->
 ```bash
 terraform apply -replace='module.research.kubernetes_limit_range_v1.this'
 ```
 
 The one-terminal version does the same in the background and answers the prompt with nothing after 20 seconds, which cancels it:
+
+**Run:**
 
 ```bash
 sleep 20 | terraform apply -replace='module.research.kubernetes_limit_range_v1.this' > /dev/null 2>&1 &
@@ -86,12 +104,16 @@ sleep 8
 
 In the second terminal (or the same one), try to plan while that apply waits:
 
+**Run in terminal 2:**
+
 <!-- ci: expect-fail -->
 ```bash
 terraform plan -lock-timeout=3s
 ```
 
 `Error acquiring the state lock`, with the lock's ID, who holds it, and since when. In a team this is what stops two pipelines from applying at the same time. Answer `no` in the first terminal, or wait for the background job to give up:
+
+**Run:**
 
 ```bash
 wait || true
@@ -105,6 +127,8 @@ The team wants every tenant in one map, like chapter 03. The naive refactor chan
 
 A `moved` block tells Terraform the address changed but the object didn't. The new module block needs an `init` first, because Terraform installs every module call, even local ones:
 
+**Run:**
+
 ```bash
 rm research.tf
 cp steps/tenants.tf steps/moved.tf .
@@ -116,6 +140,8 @@ grep -q '0 to add, 0 to change, 0 to destroy' /tmp/ch04-moved.txt
 ```
 
 Every resource has moved, and nothing is added or destroyed.
+
+**Run:**
 
 ```bash
 terraform apply
@@ -129,11 +155,15 @@ The older way is `terraform state mv`. It works, but it changes state directly, 
 
 Someone created a namespace with kubectl months ago, and workloads run in it:
 
+**Run:**
+
 ```bash
 kubectl create namespace legacy-reports
 ```
 
 Add it to the tenant map and import the existing namespace instead of creating a new one:
+
+**Run:**
 
 ```bash
 cp steps/tenants-with-legacy.tf tenants.tf
@@ -144,6 +174,8 @@ grep -q '1 to import' /tmp/ch04-import.txt
 ```
 
 The plan imports the namespace, adds the labels the module sets, and creates the quota, policies and RoleBinding around it. Nothing gets deleted.
+
+**Run:**
 
 ```bash
 terraform apply
@@ -156,9 +188,13 @@ You can delete `import.tf` after the apply. Like `moved`, import blocks go throu
 
 Someone raises a quota by hand to get a deployment out:
 
+**Run:**
+
 ```bash
 kubectl -n research patch resourcequota tenant-quota --type merge -p '{"spec":{"hard":{"pods":"50"}}}'
 ```
+
+**Run:**
 
 <!-- ci: expect-fail -->
 ```bash
@@ -167,11 +203,15 @@ terraform plan -detailed-exitcode
 
 The plan shows `"pods" = "50" -> "10"`. Now you choose: apply to put the code's value back, or change the code if 50 was the right number. Either way, the code is the source of truth again.
 
+**Run:**
+
 ```bash
 terraform apply
 ```
 
 ## Check your work
+
+**Run:**
 
 ```bash
 test "$(kubectl get resourcequota tenant-quota -n research -o jsonpath='{.spec.hard.pods}')" = "10"
@@ -182,6 +222,8 @@ terraform plan -detailed-exitcode
 ## Clean up
 
 Destroy the tenants, stop the database, and put the chapter's files back the way git has them:
+
+**Run:**
 
 ```bash
 terraform destroy

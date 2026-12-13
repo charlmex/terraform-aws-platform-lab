@@ -19,6 +19,8 @@ You need six tools. If you already run kind clusters for Kubernetes work, you ha
 
 With Homebrew:
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
 brew tap hashicorp/tap
@@ -33,6 +35,8 @@ These commands work on Ubuntu 22.04 and later, including Ubuntu on WSL 2. They w
 
 Basic packages, including jq and unzip:
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
 sudo apt-get update
@@ -41,6 +45,8 @@ ARCH="$(dpkg --print-architecture)"
 ```
 
 **Docker.** On WSL, the simplest route is [Docker Desktop for Windows](https://docs.docker.com/desktop/features/wsl/) with WSL integration turned on for your Ubuntu distro. Skip this block if you do that. Otherwise, install Docker Engine from Docker's apt repository:
+
+**Run:**
 
 <!-- ci: skip -->
 ```bash
@@ -57,6 +63,8 @@ Log out and back in (on WSL: `wsl --shutdown` from Windows, then reopen Ubuntu) 
 
 **Terraform**, from HashiCorp's apt repository:
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
 curl -fsSL https://apt.releases.hashicorp.com/gpg \
@@ -68,6 +76,8 @@ sudo apt-get install -y terraform
 ```
 
 **kind, kubectl and tflint**, from their official release downloads. Use the GitHub release for tflint, not the snap package, which isn't published by the tflint maintainers.
+
+**Run:**
 
 <!-- ci: skip -->
 ```bash
@@ -97,6 +107,8 @@ Terraform comes from HashiCorp's rpm repository (see the [install guide](https:/
 
 ## Check your work
 
+**Run:**
+
 ```bash
 docker info --format '{{.ServerVersion}}'
 kind version
@@ -108,11 +120,22 @@ jq --version
 
 Every command should print a version. If `docker info` fails, start Docker Desktop (or the Docker service) and try again.
 
+## How to read the chapters
+
+The chapters contain two kinds of code, and they look different on purpose:
+
+- **Run:** above a `bash` block means type or paste it into your terminal. Every chapter starts with a `cd` into its folder, and the `cd` works from anywhere inside the repo.
+- **Read only** above an `hcl` block means it's an excerpt of a `.tf` file that's already in the chapter folder. The first line names the file. Don't paste it into your terminal: bash doesn't understand Terraform. Open the file in your editor instead, and read the excerpt there in context.
+
+You never need to copy HCL out of a README in Part 1. Terraform reads the `.tf` files in the folder you run it from.
+
 ## How the chapters work
 
 Each chapter folder has its own `README.md` and its own Terraform code. Each folder is a separate **root module**: Terraform runs in one folder at a time and keeps one state file per folder.
 
 The repo also has a `Makefile`:
+
+**Run:**
 
 <!-- ci: skip -->
 ```bash

@@ -4,9 +4,11 @@
 
 You'll create a kind cluster with Terraform instead of `kind create cluster`. The cluster is a means to an end. What this chapter is really about is the loop you'll use in every chapter after it: **write → plan → apply → inspect state → destroy**.
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
-cd chapters/01-first-state-file
+cd "$(git rev-parse --show-toplevel)/chapters/01-first-state-file"
 ```
 
 ## 1. Read the code first
@@ -22,6 +24,8 @@ The kubeconfig goes to `~/.kube/tf-lab-config`, not `~/.kube/config`. That keeps
 
 ## 2. init: download providers
 
+**Run:**
+
 ```bash
 terraform init
 ```
@@ -31,6 +35,8 @@ terraform init
 In a real team repo **you commit the lock file**. This lab doesn't, because every chapter is a throwaway folder and a lock made on Linux would fail checksum checks on your Mac. That's the only reason.
 
 ## 3. plan: see what would happen
+
+**Run:**
 
 ```bash
 terraform plan
@@ -42,11 +48,15 @@ Read the output from the bottom: `Plan: 1 to add, 0 to change, 0 to destroy.` Ab
 
 ## 4. apply: make it real
 
+**Run:**
+
 ```bash
 terraform apply
 ```
 
 Terraform shows the same plan again and waits for you to type `yes`. It takes about a minute.
+
+**Run:**
 
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
@@ -60,6 +70,8 @@ You should see one control-plane node and one worker, both `Ready`. `wait_for_re
 
 Terraform now has a file called `terraform.tfstate` in this folder. It's how Terraform knows that `kind_cluster.lab` in your code is *that* cluster in Docker.
 
+**Run:**
+
 ```bash
 terraform state list
 terraform state show kind_cluster.lab | head -20
@@ -71,6 +83,8 @@ Three things to know about state from day one:
 2. **Never edit it by hand.** Use `terraform state mv`, `rm` and `import`, and `moved` and `import` blocks. Chapter 04 covers all of them.
 3. **One state file per root module.** Each chapter folder has its own. A big blast radius in one state file is the most common Terraform mistake in real companies.
 
+**Run:**
+
 ```bash
 terraform output
 terraform output -raw endpoint
@@ -79,6 +93,8 @@ terraform output -raw endpoint
 ## 6. Change something
 
 Try asking for two workers:
+
+**Run:**
 
 ```bash
 terraform plan -var worker_count=2 -no-color | tee /tmp/ch01-plan.txt | tail -5
@@ -89,6 +105,8 @@ Search the full output for `# forces replacement`. kind can't add a node to a ru
 
 Now try a value the validation rule refuses:
 
+**Run:**
+
 <!-- ci: expect-fail -->
 ```bash
 terraform plan -var worker_count=10
@@ -98,12 +116,16 @@ The error comes from your `validation` block, before any API is called.
 
 ## 7. Destroy and rebuild
 
+**Run:**
+
 ```bash
 terraform destroy
 kind get clusters
 ```
 
 `kind get clusters` no longer lists `tf-lab`. Now bring it back, because the next chapters need it:
+
+**Run:**
 
 ```bash
 terraform apply
@@ -112,6 +134,8 @@ terraform apply
 That's the whole point of infrastructure as code: rebuilding is one command, so you can stop being afraid of deleting things. In Part 3 you'll do exactly this with real AWS resources, so they only cost money while you're using them.
 
 ## Check your work
+
+**Run:**
 
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config

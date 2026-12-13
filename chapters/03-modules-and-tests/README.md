@@ -6,9 +6,11 @@ Chapter 02 took about 100 lines for one tenant. Ten tenants would be 1,000 lines
 
 This is the core of platform engineering with Terraform: you build modules, and other teams consume them.
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
-cd chapters/03-modules-and-tests
+cd "$(git rev-parse --show-toplevel)/chapters/03-modules-and-tests"
 ```
 
 ## 1. Read the module
@@ -26,6 +28,8 @@ Design rule: **a module's variables are its API.** Every variable you add is one
 
 ## 2. Run the module's tests
 
+**Run:**
+
 ```bash
 terraform -chdir=../../modules/tenant init
 terraform -chdir=../../modules/tenant test
@@ -41,7 +45,10 @@ Try breaking it: change `name = "edit"` to `name = "admin"` in the RoleBinding i
 
 Open `main.tf` in this chapter:
 
+**Read only.** This is already in `main.tf`. Don't paste it into your terminal.
+
 ```hcl
+# main.tf (excerpt)
 module "tenant" {
   source   = "../../modules/tenant"
   for_each = local.tenants
@@ -54,6 +61,8 @@ module "tenant" {
 
 `patient-portal` uses the `restricted` Pod Security level and accepts traffic from `imaging`.
 
+**Run:**
+
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
 terraform init
@@ -61,6 +70,8 @@ terraform plan
 ```
 
 `init` now also says `Initializing modules...`. `plan` shows 12 resources, with addresses like `module.tenant["imaging"].kubernetes_namespace_v1.this`.
+
+**Run:**
 
 ```bash
 terraform apply
@@ -70,6 +81,8 @@ terraform apply
 
 Both tenants exist, labelled by the module:
 
+**Run:**
+
 ```bash
 kubectl get namespaces -l platform.lab/tenant
 test "$(kubectl get namespaces -l platform.lab/tenant --no-headers | wc -l)" -eq 2
@@ -77,11 +90,15 @@ test "$(kubectl get namespaces -l platform.lab/tenant --no-headers | wc -l)" -eq
 
 The owners group can deploy in its own tenant:
 
+**Run:**
+
 ```bash
 kubectl auth can-i create deployments -n imaging --as=dev --as-group=imaging-devs
 ```
 
 But not in the other one:
+
+**Run:**
 
 <!-- ci: expect-fail -->
 ```bash
@@ -90,12 +107,16 @@ kubectl auth can-i create deployments -n patient-portal --as=dev --as-group=imag
 
 `restricted` Pod Security refuses a pod that doesn't declare a security context:
 
+**Run:**
+
 <!-- ci: expect-fail -->
 ```bash
 kubectl -n patient-portal run plain-nginx --image=nginx:1.27 --restart=Never
 ```
 
 No drift:
+
+**Run:**
 
 ```bash
 terraform plan -detailed-exitcode
@@ -106,6 +127,8 @@ terraform plan -detailed-exitcode
 Add a third tenant, `lab-results`, with owners `["lab-devs"]` and `pod_security = "restricted"`. Before you apply, predict the plan's numbers. Then remove it again and check that only `lab-results` resources are destroyed.
 
 ## Clean up
+
+**Run:**
 
 ```bash
 terraform destroy

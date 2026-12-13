@@ -6,9 +6,11 @@ Time to run something clinical. [HAPI FHIR](https://hapifhir.io/) is the most wi
 
 You'll deploy HAPI FHIR into a tenant built with your module, under the `restricted` Pod Security level, and store a patient through its API. The same server comes back in Part 3 on ECS (chapter 11) and EKS (chapter 12), so you'll end up with one service deployed three ways.
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
-cd chapters/05-healthcare-workload
+cd "$(git rev-parse --show-toplevel)/chapters/05-healthcare-workload"
 ```
 
 ## 1. Read the code
@@ -17,7 +19,10 @@ cd chapters/05-healthcare-workload
 
 **The tenant.** It's the module from chapter 03 with a bigger quota, because HAPI is a Java application, and an extra label:
 
+**Read only.** This is already in `main.tf`. Don't paste it into your terminal.
+
 ```hcl
+# main.tf (excerpt)
 labels = { "platform.lab/data-classification" = "phi" }
 ```
 
@@ -35,6 +40,8 @@ PHI is protected health information. Labelling namespaces that hold it costs not
 
 ## 2. Apply
 
+**Run:**
+
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
 terraform init
@@ -42,6 +49,8 @@ terraform apply
 ```
 
 The apply waits until the Deployment is ready. Pulling the image and starting HAPI takes two to four minutes. Meanwhile, in a second terminal:
+
+**Run in terminal 2:**
 
 <!-- ci: skip -->
 ```bash
@@ -52,6 +61,8 @@ kubectl -n clinical get pods -w
 
 Forward a local port to the Service:
 
+**Run:**
+
 ```bash
 kubectl -n clinical port-forward svc/hapi-fhir 8080:80 > /dev/null 2>&1 &
 echo $! > /tmp/ch05-port-forward.pid
@@ -60,11 +71,15 @@ for i in $(seq 60); do curl -sf http://localhost:8080/fhir/metadata > /dev/null 
 
 Ask the server what it supports:
 
+**Run:**
+
 ```bash
 curl -s http://localhost:8080/fhir/metadata | jq '{software: .software.name, fhirVersion}'
 ```
 
 Create a patient. FHIR resources are JSON with a `resourceType`:
+
+**Run:**
 
 ```bash
 curl -s -X POST http://localhost:8080/fhir/Patient \
@@ -78,6 +93,8 @@ curl -s -X POST http://localhost:8080/fhir/Patient \
 
 Search for it:
 
+**Run:**
+
 ```bash
 curl -s 'http://localhost:8080/fhir/Patient?family=Lab' | jq '.total'
 ```
@@ -85,6 +102,8 @@ curl -s 'http://localhost:8080/fhir/Patient?family=Lab' | jq '.total'
 The patient you just created is test data, but treat this as if it weren't. Everything you'd worry about with real PHI applies: who can reach this API (right now, anyone who can port-forward), whether the data is encrypted at rest (it's in memory), and where the logs go. Chapter 13 goes through these with AWS services.
 
 ## Check your work
+
+**Run:**
 
 ```bash
 test "$(curl -s http://localhost:8080/fhir/metadata | jq -r .fhirVersion)" = "4.0.1"
@@ -96,6 +115,8 @@ terraform plan -detailed-exitcode
 ## Clean up Part 1
 
 Stop the port-forward, destroy the workload, and then destroy the cluster from chapter 01:
+
+**Run:**
 
 ```bash
 kill "$(cat /tmp/ch05-port-forward.pid)"
