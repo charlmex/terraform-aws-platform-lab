@@ -6,16 +6,21 @@ You already know how to build a tenant by hand: a namespace, a ResourceQuota, a 
 
 Doing it for something you already understand means the only new thing is Terraform.
 
+**Run:**
+
 <!-- ci: skip -->
 ```bash
-cd chapters/02-codify-your-platform
+cd "$(git rev-parse --show-toplevel)/chapters/02-codify-your-platform"
 ```
 
 ## 1. How this folder finds the cluster
 
 Open `providers.tf`. Instead of pointing at a kubeconfig, it reads chapter 01's outputs:
 
+**Read only.** This is already in `providers.tf`. Don't paste it into your terminal.
+
 ```hcl
+# providers.tf (excerpt)
 data "terraform_remote_state" "cluster" {
   backend = "local"
   config  = { path = "${path.module}/../01-first-state-file/terraform.tfstate" }
@@ -38,6 +43,8 @@ It also means this folder needs read access to chapter 01's *entire* state, secr
 
 ## 3. Plan and apply
 
+**Run:**
+
 ```bash
 export KUBECONFIG=~/.kube/tf-lab-config
 terraform init
@@ -46,11 +53,15 @@ terraform plan
 
 `Plan: 7 to add`: six tenant objects and one Helm release.
 
+**Run:**
+
 ```bash
 terraform apply
 ```
 
 ## 4. Look at what you built
+
+**Run:**
 
 ```bash
 kubectl get namespace team-a --show-labels
@@ -64,11 +75,15 @@ The quota shows usage next to its limits. Two podinfo pods count against it.
 
 Someone "fixes" a problem by deleting a network policy:
 
+**Run:**
+
 ```bash
 kubectl -n team-a delete networkpolicy default-deny-ingress
 ```
 
 Terraform's state still says the policy exists. `plan` compares state with the real cluster, finds the difference, and proposes to put it back:
+
+**Run:**
 
 <!-- ci: expect-fail -->
 ```bash
@@ -76,6 +91,8 @@ terraform plan -detailed-exitcode
 ```
 
 Exit code 2 means "changes needed". That counts as a failure for a shell, which is why the block above is marked to fail. A scheduled CI job that runs this is a cheap drift detector.
+
+**Run:**
 
 ```bash
 terraform apply
@@ -88,12 +105,16 @@ Terraform only knows about objects in its state. If someone *adds* a network pol
 
 podinfo answers from inside the tenant:
 
+**Run:**
+
 ```bash
 kubectl -n team-a run curl-inside --rm -i --restart=Never --image=curlimages/curl:8.11.1 \
   -- curl -s -m 5 http://podinfo.team-a:9898/healthz
 ```
 
 And the default-deny policy blocks the same request from another namespace:
+
+**Run:**
 
 <!-- ci: expect-fail -->
 ```bash
@@ -103,6 +124,8 @@ kubectl -n default run curl-outside --rm -i --restart=Never --image=curlimages/c
 
 The code matches the cluster:
 
+**Run:**
+
 ```bash
 terraform plan -detailed-exitcode
 ```
@@ -110,6 +133,8 @@ terraform plan -detailed-exitcode
 ## Clean up
 
 The next chapter builds tenants with a module, so remove this one. The cluster from chapter 01 stays.
+
+**Run:**
 
 ```bash
 terraform destroy
